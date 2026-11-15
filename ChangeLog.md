@@ -1,20 +1,12 @@
 # libcyberiadamlpp-py project changelog
 
-## Version 1.2.0 (unreleased)
+## Version 1.2.0
 
 Added:
-- the revision diff (libcyberiadamlpp 1.2): `Document.diff` and
-  `StateMachine.diff`, `DiffOptions(geometry=False, comments=True, tolerance=...)`,
-  the results `DocumentDiff`, `StateMachineDiff`, `ElementDiff`, `MetaDiff`, the
-  constants `diffAdded` ... `diffElements` and `diffKindNode`,
-  `diffKindTransition`, `diffKindCommentLink`.
+- the new API for revision diff (libcyberiadamlpp 1.2).
 
 Fixed:
-- the exceptions mirror the hierarchy of the C++ library: every one derives
-  from `CyberiadaML.Exception`, the format errors (`XMLException`,
-  `CybMLException`, `ActionException`, `MetainfoException`, `FAException`)
-  from `FormatException`, `NotFoundException` from `ParametersException`;
-  before, each derived from the builtin `Exception` alone (test 76).
+- the exceptions mirror the hierarchy of the C++ library.
 
 ## Version 1.1.0
 
