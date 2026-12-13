@@ -34,6 +34,29 @@ with the Python module.
 
 Use CMake parameters to change the build type / installation prefix / etc.
 
+## Architecture documents
+
+Specified, not implemented yet. The architecture documents of the dialect
+`Cyberiada-GraphML-Architecture-1.0` are bound as the libcyberiadamlpp classes (its
+`docs/API.md`): `Architecture`, `ArchElement`, `Port`, `Junction`, `Level`, `Connection`, the
+`Record` list, `ArchFinding` and `ArchException`.
+
+```python
+import CyberiadaML as cy
+
+doc = cy.LocalDocument()
+doc.open("instrument-arch.graphml", architecture=True)   # without it: FormatException
+if doc.is_architecture():
+    arch = doc.get_architecture()
+    for e in arch.find_elements_by_type(cy.elementArchElement):
+        print(e.get_name(), e.get_element_type(), [(r.name, r.value) for r in e.get_records()])
+for finding in doc.check_arch():
+    print(finding.requirement, finding.element, finding.message)
+```
+
+The keyword `architecture` comes after `strict` in `open` and `decode`; a program reading state
+machines leaves it out and an architecture is refused.
+
 ## Testing
 
 The tests are run by CTest. From the `build` directory:
