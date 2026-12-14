@@ -59,6 +59,10 @@ PYBIND11_MAKE_OPAQUE(std::vector<const cy::StateMachine*>);
 PYBIND11_MAKE_OPAQUE(std::vector<cy::StateMachine*>);
 PYBIND11_MAKE_OPAQUE(std::vector<cy::SMIsomorphismFlagsResult>);
 PYBIND11_MAKE_OPAQUE(std::vector<std::pair<cy::String, cy::String>>);
+PYBIND11_MAKE_OPAQUE(std::vector<const cy::Port*>);
+PYBIND11_MAKE_OPAQUE(std::vector<cy::Port*>);
+PYBIND11_MAKE_OPAQUE(std::vector<const cy::Connection*>);
+PYBIND11_MAKE_OPAQUE(std::vector<cy::Connection*>);
 
 class PyElement: public cy::Element {
 public:
@@ -372,6 +376,91 @@ protected:
 	}
 };
 
+class PyPort: public cy::Port {
+public:
+	using cy::Port::Port;
+
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::Port, copy, parent);
+	}
+};
+
+class PyJunction: public cy::Junction {
+public:
+	using cy::Junction::Junction;
+
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::Junction, copy, parent);
+	}
+};
+
+class PyArchElement: public cy::ArchElement {
+public:
+	using cy::ArchElement::ArchElement;
+
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::ArchElement, copy, parent);
+	}
+protected:
+	std::ostream& dump(std::ostream& os) const override {
+		PYBIND11_OVERRIDE(std::ostream&, cy::ArchElement, dump, os);
+	}
+};
+
+class PyLevel: public cy::Level {
+public:
+	using cy::Level::Level;
+
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::Level, copy, parent);
+	}
+protected:
+	std::ostream& dump(std::ostream& os) const override {
+		PYBIND11_OVERRIDE(std::ostream&, cy::Level, dump, os);
+	}
+};
+
+class PyConnection: public cy::Connection {
+public:
+	using cy::Connection::Connection;
+
+	bool has_geometry() const override {
+		PYBIND11_OVERRIDE(bool, cy::Connection, has_geometry,);
+	}
+	cy::Rect get_bound_rect(const cy::Document& d) const override {
+		PYBIND11_OVERRIDE(cy::Rect, cy::Connection, get_bound_rect, d);
+	}
+	void clean_geometry() override {
+		PYBIND11_OVERRIDE(void, cy::Connection, clean_geometry,);
+	}
+	void round_geometry() override {
+		PYBIND11_OVERRIDE(void, cy::Connection, round_geometry,);
+	}
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::Connection, copy, parent);
+	}
+protected:
+	std::ostream& dump(std::ostream& os) const override {
+		PYBIND11_OVERRIDE(std::ostream&, cy::Connection, dump, os);
+	}
+};
+
+class PyArchitecture: public cy::Architecture {
+public:
+	using cy::Architecture::Architecture;
+
+	cy::Rect get_bound_rect(const cy::Document& d) const override {
+		PYBIND11_OVERRIDE(cy::Rect, cy::Architecture, get_bound_rect, d);
+	}
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::Architecture, copy, parent);
+	}
+protected:
+	std::ostream& dump(std::ostream& os) const override {
+		PYBIND11_OVERRIDE(std::ostream&, cy::Architecture, dump, os);
+	}
+};
+
 class PyStateMachine: public cy::StateMachine {
 public:
 	PyStateMachine(cy::Element* parent, const cy::ID& id, const cy::Name& name = "",
@@ -467,6 +556,18 @@ static void collection_add_first_element(cy::ElementCollection& collection, py::
 	release_python_ownership(element);
 }
 
+/* the records of an architecture element, a level and a connection (RecordHolder) */
+template <class C, class... Options>
+static void def_records(py::class_<C, Options...>& c)
+{
+	c.def("get_records", &cy::RecordHolder::get_records)
+		.def("set_records", &cy::RecordHolder::set_records, py::arg("records"))
+		.def("has_record", &cy::RecordHolder::has_record, py::arg("name"))
+		.def("get_record", &cy::RecordHolder::get_record, py::arg("name"))
+		.def("set_record", &cy::RecordHolder::set_record, py::arg("name"), py::arg("value"))
+		.def("remove_record", &cy::RecordHolder::remove_record, py::arg("name"));
+}
+
 PYBIND11_MODULE(CyberiadaML, m) {
     m.doc() = "Cyberiada GraphML C++ Library Binding"; // optional module docstring
     m.attr("__version__") = CYBERIADA_ML_PY_LIB_VERSION;
@@ -488,6 +589,12 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.value("elementSubmachineState", cy::ElementType::elementSubmachineState)
 		.value("elementEntryPoint", cy::ElementType::elementEntryPoint)
 		.value("elementExitPoint", cy::ElementType::elementExitPoint)
+		.value("elementArchitecture", cy::ElementType::elementArchitecture)
+		.value("elementArchElement", cy::ElementType::elementArchElement)
+		.value("elementPort", cy::ElementType::elementPort)
+		.value("elementJunction", cy::ElementType::elementJunction)
+		.value("elementLevel", cy::ElementType::elementLevel)
+		.value("elementConnection", cy::ElementType::elementConnection)
 		.export_values();
 
 	py::enum_<cy::TransitionType>(m, "TransitionType")
@@ -681,8 +788,11 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("copy", &cy::Vertex::copy, py::return_value_policy::take_ownership)
 		.def("get_bound_rect", &cy::Vertex::get_bound_rect)
 		.def("get_geometry_point", &cy::Vertex::get_geometry_point, py::return_value_policy::reference)
+		.def("get_color", &cy::Vertex::get_color)
 		.def("has_children", &cy::Vertex::has_children)
+		.def("has_color", &cy::Vertex::has_color)
 		.def("has_geometry", &cy::Vertex::has_geometry)
+		.def("set_color", &cy::Vertex::set_color, py::arg("color"))
 		.def("round_geometry", &cy::Vertex::round_geometry)
 		.def("update_geometry", &cy::Vertex::update_geometry);
 	
@@ -946,6 +1056,102 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("update_label", static_cast<void (cy::Transition::*)(const cy::Rect&)>(&cy::Transition::update_label), py::arg("label_rect"))
 		.def("compare_actions", &cy::Transition::compare_actions);
 
+	// the architecture documents (EXT-ARCH)
+	py::class_<cy::Record>(m, "Record")
+		.def(py::init([](const cy::String& name, const cy::String& value) {
+						  cy::Record r;
+						  r.name = name;
+						  r.value = value;
+						  return r;
+					  }),
+			 py::arg("name"), py::arg("value") = cy::String())
+		.def_readwrite("name", &cy::Record::name)
+		.def_readwrite("value", &cy::Record::value)
+		.def("__repr__", [](const cy::Record& r) { return r.name + "/ " + r.value; });
+
+	py::class_<cy::Port, cy::Vertex, PyPort>(m, "Port")
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Point&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("point") = cy::Point(), py::arg("color") = cy::Color())
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Name&, const cy::Point&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("name"), py::arg("point") = cy::Point(),
+			 py::arg("color") = cy::Color())
+		.def("copy", &cy::Port::copy, py::return_value_policy::take_ownership);
+
+	py::class_<cy::Junction, cy::Vertex, PyJunction>(m, "Junction")
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Point&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("point") = cy::Point(), py::arg("color") = cy::Color())
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Name&, const cy::Point&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("name"), py::arg("point") = cy::Point(),
+			 py::arg("color") = cy::Color())
+		.def("copy", &cy::Junction::copy, py::return_value_policy::take_ownership);
+
+	py::class_<cy::ArchElement, cy::ElementCollection, PyArchElement> arch_element(m, "ArchElement");
+	arch_element
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Name&, const cy::Rect&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("name"), py::arg("rect") = cy::Rect(),
+			 py::arg("color") = cy::Color())
+		.def("copy", &cy::ArchElement::copy, py::return_value_policy::take_ownership)
+		.def("get_element_type", &cy::ArchElement::get_element_type)
+		.def("get_ports", static_cast<std::vector<const cy::Port*> (cy::ArchElement::*)() const>(&cy::ArchElement::get_ports))
+		.def("get_ports", static_cast<std::vector<cy::Port*> (cy::ArchElement::*)()>(&cy::ArchElement::get_ports))
+		.def("get_run", &cy::ArchElement::get_run)
+		.def("get_title", &cy::ArchElement::get_title);
+	def_records(arch_element);
+
+	py::class_<cy::Level, cy::ElementCollection, PyLevel> level(m, "Level");
+	level
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Name&, const cy::Rect&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("name"), py::arg("rect") = cy::Rect(),
+			 py::arg("color") = cy::Color())
+		.def("copy", &cy::Level::copy, py::return_value_policy::take_ownership)
+		.def("get_level_kind", &cy::Level::get_level_kind)
+		.def("get_time", &cy::Level::get_time);
+	def_records(level);
+
+	py::class_<cy::Connection, cy::Element, PyConnection> connection(m, "Connection");
+	connection
+		.def(py::init<cy::Element*, const cy::ID&, const cy::ID&, const cy::ID&, const cy::Polyline&,
+			 const cy::Point&, const cy::Point&, const cy::Point&, const cy::Rect&, const cy::Color&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("source"), py::arg("target"),
+			 py::arg("polyline") = cy::Polyline(), py::arg("sp") = cy::Point(), py::arg("tp") = cy::Point(),
+			 py::arg("label_point") = cy::Point(), py::arg("label_rect") = cy::Rect(), py::arg("color") = cy::Color())
+		.def("clean_geometry", &cy::Connection::clean_geometry)
+		.def("copy", &cy::Connection::copy, py::return_value_policy::take_ownership)
+		.def("get_bound_rect", &cy::Connection::get_bound_rect)
+		.def("get_color", &cy::Connection::get_color)
+		.def("get_geometry_label_point", &cy::Connection::get_label_point, py::return_value_policy::reference)
+		.def("get_geometry_label_rect", &cy::Connection::get_label_rect, py::return_value_policy::reference)
+		.def("get_geometry_polyline", &cy::Connection::get_geometry_polyline, py::return_value_policy::reference)
+		.def("get_geometry_source_point", &cy::Connection::get_source_point, py::return_value_policy::reference)
+		.def("get_geometry_target_point", &cy::Connection::get_target_point, py::return_value_policy::reference)
+		.def("get_label", &cy::Connection::get_label)
+		.def("get_source_element_id", &cy::Connection::source_element_id)
+		.def("get_target_element_id", &cy::Connection::target_element_id)
+		.def("has_color", &cy::Connection::has_color)
+		.def("has_geometry", &cy::Connection::has_geometry)
+		.def("has_geometry_label_point", &cy::Connection::has_geometry_label_point)
+		.def("has_geometry_label_rect", &cy::Connection::has_geometry_label_rect)
+		.def("has_geometry_polyline", &cy::Connection::has_polyline)
+		.def("has_geometry_source_point", &cy::Connection::has_geometry_source_point)
+		.def("has_geometry_target_point", &cy::Connection::has_geometry_target_point)
+		.def("round_geometry", &cy::Connection::round_geometry)
+		.def("set_color", &cy::Connection::set_color, py::arg("color"))
+		.def("update", static_cast<void (cy::Connection::*)(const cy::Point&, const cy::Point&)>(&cy::Connection::update))
+		.def("update", static_cast<void (cy::Connection::*)(const cy::Polyline&)>(&cy::Connection::update))
+		.def("update", static_cast<void (cy::Connection::*)(const cy::ID&, const cy::ID&)>(&cy::Connection::update))
+		.def("update_label", static_cast<void (cy::Connection::*)(const cy::Point&)>(&cy::Connection::update_label), py::arg("label_point"))
+		.def("update_label", static_cast<void (cy::Connection::*)(const cy::Rect&)>(&cy::Connection::update_label), py::arg("label_rect"));
+	def_records(connection);
+
+	py::class_<cy::Architecture, cy::ElementCollection, PyArchitecture>(m, "Architecture")
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Name&, const cy::Rect&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("name") = cy::Name(""), py::arg("rect") = cy::Rect())
+		.def("copy", &cy::Architecture::copy, py::return_value_policy::take_ownership)
+		.def("get_comments", static_cast<std::vector<const cy::Comment*> (cy::Architecture::*)() const>(&cy::Architecture::get_comments))
+		.def("get_comments", static_cast<std::vector<cy::Comment*> (cy::Architecture::*)()>(&cy::Architecture::get_comments))
+		.def("get_connections", static_cast<std::vector<const cy::Connection*> (cy::Architecture::*)() const>(&cy::Architecture::get_connections))
+		.def("get_connections", static_cast<std::vector<cy::Connection*> (cy::Architecture::*)()>(&cy::Architecture::get_connections));
+
 	m.attr("smiIdentical") = py::int_(static_cast<unsigned int>(cy::SMIsomorphismTypes::smiIdentical));
 	m.attr("smiEqual") = py::int_(static_cast<unsigned int>(cy::SMIsomorphismTypes::smiEqual));
 	m.attr("smiIsomorphic") = py::int_(static_cast<unsigned int>(cy::SMIsomorphismTypes::smiIsomorphic));
@@ -986,6 +1192,8 @@ PYBIND11_MODULE(CyberiadaML, m) {
 	m.attr("diffKindNode") = py::int_(static_cast<int>(cy::diffKindNode));
 	m.attr("diffKindTransition") = py::int_(static_cast<int>(cy::diffKindTransition));
 	m.attr("diffKindCommentLink") = py::int_(static_cast<int>(cy::diffKindCommentLink));
+	m.attr("diffRecords") = py::int_(static_cast<unsigned int>(cy::DiffFlag::diffRecords));
+	m.attr("diffKindConnection") = py::int_(static_cast<int>(cy::diffKindConnection));
 
 	py::class_<cy::DiffOptions>(m, "DiffOptions")
 		.def(py::init([](bool geometry, bool comments, double tolerance) {
@@ -1200,6 +1408,12 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def_readonly("message", &cy::FAFinding::message)
 		.def_readonly("foreign", &cy::FAFinding::foreign);
 
+	py::class_<cy::ArchFinding>(m, "ArchFinding")
+		.def_readonly("requirement", &cy::ArchFinding::requirement)
+		.def_readonly("rule", &cy::ArchFinding::rule)
+		.def_readonly("element", &cy::ArchFinding::element)
+		.def_readonly("message", &cy::ArchFinding::message);
+
 	py::class_<cy::Document, cy::ElementCollection, PyDocument>(m, "Document")
         .def(py::init<cy::DocumentGeometryFormat>(), py::arg("format") = cy::DocumentGeometryFormat::geometryFormatNone)
         .def(py::init<const cy::Document&>())
@@ -1257,15 +1471,16 @@ PYBIND11_MODULE(CyberiadaML, m) {
 			 py::arg("strict_actions") = false, py::arg("skip_empty_behavior") = false)
 		.def("decode", [](cy::Document& d, const cy::String& buffer, cy::DocumentFormat f, cy::DocumentGeometryFormat gf,
 						  bool reconstruct, bool reconstruct_sm, bool skip_empty_actions,
-						  bool simplify_ids, bool skip_meta_format, bool strict) {
+						  bool simplify_ids, bool skip_meta_format, bool strict, bool architecture) {
 						   cy::String format_str;
 						   d.decode(buffer, f, format_str, gf, reconstruct, reconstruct_sm,
-									skip_empty_actions, simplify_ids, skip_meta_format, strict);
+									skip_empty_actions, simplify_ids, skip_meta_format, strict, architecture);
 						   return py::make_tuple(f, format_str);
 					   },
 			 py::arg("buffer"), py::arg("f") = cy::formatDetect, py::arg("gf") = cy::geometryFormatQt,
 			 py::arg("reconstruct") = false, py::arg("reconstruct_sm") = false, py::arg("skip_empty_actions") = false,
-			 py::arg("simplify_ids") = false, py::arg("skip_meta_format") = false, py::arg("strict") = false)
+			 py::arg("simplify_ids") = false, py::arg("skip_meta_format") = false, py::arg("strict") = false,
+			 py::arg("architecture") = false)
 		.def("get_bound_rect", static_cast<cy::Rect (cy::Document::*)() const>(&cy::Document::get_bound_rect))
 		.def("get_bound_rect", static_cast<cy::Rect (cy::Document::*)(const cy::Document&) const>(&cy::Document::get_bound_rect))
 		.def("get_geometry_format", &cy::Document::get_geometry_format)
@@ -1465,6 +1680,26 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("has_output_alphabet", &cy::Document::has_output_alphabet)
 		.def("get_output_alphabet", &cy::Document::get_output_alphabet, py::return_value_policy::reference_internal)
 		.def("check_fa", &cy::Document::check_fa)
+		.def("is_architecture", &cy::Document::is_architecture)
+		.def("get_architecture", static_cast<const cy::Architecture* (cy::Document::*)() const>(&cy::Document::get_architecture),
+			 py::return_value_policy::reference)
+		.def("get_architecture", static_cast<cy::Architecture* (cy::Document::*)()>(&cy::Document::get_architecture),
+			 py::return_value_policy::reference)
+		.def("check_arch", &cy::Document::check_arch)
+		.def("reset_architecture", &cy::Document::reset_architecture, py::arg("name"), py::arg("platform"))
+		.def("new_arch_element", &cy::Document::new_arch_element,
+			 py::arg("parent"), py::arg("id"), py::arg("type"), py::arg("rect") = cy::Rect(), py::arg("color") = cy::Color(),
+			 py::return_value_policy::reference)
+		.def("new_port", &cy::Document::new_port,
+			 py::arg("element"), py::arg("name"), py::arg("point") = cy::Point(), py::return_value_policy::reference)
+		.def("new_junction", &cy::Document::new_junction,
+			 py::arg("parent"), py::arg("point") = cy::Point(), py::return_value_policy::reference)
+		.def("new_level", &cy::Document::new_level,
+			 py::arg("arch"), py::arg("name"), py::arg("kind"), py::arg("rect") = cy::Rect(),
+			 py::return_value_policy::reference)
+		.def("new_connection", &cy::Document::new_connection,
+			 py::arg("arch"), py::arg("source"), py::arg("target"), py::arg("polyline") = cy::Polyline(),
+			 py::arg("sp") = cy::Point(), py::arg("tp") = cy::Point(), py::return_value_policy::reference)
 		.def("diff", py::overload_cast<const cy::Document&, const cy::DiffOptions&>(&cy::Document::diff, py::const_),
 			 py::arg("d"), py::arg("options") = cy::DiffOptions())
 		.def("reconstruct_geometry", py::overload_cast<bool, cy::LayoutRouting>(&cy::Document::reconstruct_geometry),
@@ -1487,10 +1722,16 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("get_file_format_str", &cy::LocalDocument::get_file_format_str)
 		.def("get_file_path", &cy::LocalDocument::get_file_path)
 		.def("set_file", &cy::LocalDocument::set_file, py::arg("path"), py::arg("f"))
-		.def("open", &cy::LocalDocument::open,
+		.def("open", [](cy::LocalDocument& d, const cy::String& path, cy::DocumentFormat f, cy::DocumentGeometryFormat gf,
+						bool reconstruct, bool reconstruct_sm, bool skip_empty_actions,
+						bool simplify_ids, bool skip_meta_format, bool strict, bool architecture) {
+						 d.open(path, f, gf, reconstruct, reconstruct_sm, skip_empty_actions,
+								simplify_ids, skip_meta_format, strict, architecture);
+					 },
 			 py::arg("path"), py::arg("f") = cy::formatDetect, py::arg("gf") = cy::geometryFormatQt,
 			 py::arg("reconstruct") = false, py::arg("reconstruct_sm") = false, py::arg("skip_empty_actions") = false,
-			 py::arg("simplify_ids") = false, py::arg("skip_meta_format") = false, py::arg("strict") = false)
+			 py::arg("simplify_ids") = false, py::arg("skip_meta_format") = false, py::arg("strict") = false,
+			 py::arg("architecture") = false)
 		.def("reset", &cy::LocalDocument::reset)
 		.def("save", &cy::LocalDocument::save, "Save the previously opened document",
 			 py::arg("round") = false,
@@ -1516,6 +1757,10 @@ PYBIND11_MODULE(CyberiadaML, m) {
 	py::bind_vector<std::vector<cy::Transition*>>(m, "TransitionRefList");
 	py::bind_vector<std::vector<const cy::StateMachine*>>(m, "ConstStateMachinesRefList");
 	py::bind_vector<std::vector<cy::StateMachine*>>(m, "StateMachinesRefList");
+	py::bind_vector<std::vector<const cy::Port*>>(m, "ConstPortRefList");
+	py::bind_vector<std::vector<cy::Port*>>(m, "PortRefList");
+	py::bind_vector<std::vector<const cy::Connection*>>(m, "ConstConnectionRefList");
+	py::bind_vector<std::vector<cy::Connection*>>(m, "ConnectionRefList");
 	
 	m.def("cleanup_library", &cy::cleanup_library);
 	m.def("is_legacy_yed_format", &cy::is_legacy_yed_format, py::arg("f"));
@@ -1530,6 +1775,7 @@ PYBIND11_MODULE(CyberiadaML, m) {
 	py::register_exception<cy::ActionException>(m, "ActionException", cybml.ptr());
 	py::register_exception<cy::MetainformationException>(m, "MetainfoException", format.ptr());
 	py::register_exception<cy::FAException>(m, "FAException", format.ptr());
+	py::register_exception<cy::ArchException>(m, "ArchException", format.ptr());
 	auto& parameters = py::register_exception<cy::ParametersException>(m, "ParametersException", exception.ptr());
 	py::register_exception<cy::NotFoundException>(m, "NotFoundException", parameters.ptr());
 	py::register_exception<cy::AssertException>(m, "AssertException", exception.ptr());

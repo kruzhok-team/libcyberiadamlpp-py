@@ -1,5 +1,14 @@
 # libcyberiadamlpp-py project changelog
 
+## Version 1.2.1 (unreleased)
+
+Added:
+- the architecture documents (EXT-ARCH, libcyberiadamlpp 1.2.2): `Architecture`,
+  `ArchElement`, `Port`, `Junction`, `Level`, `Connection`, `Record`, `ArchFinding`,
+  `ArchException`, the factory, `check_arch`, the `architecture` keyword of `open` and
+  `decode`, `diffRecords` and `diffKindConnection`;
+- `Vertex.get_color`, `has_color` and `set_color`.
+
 ## Version 1.2.0
 
 Added:

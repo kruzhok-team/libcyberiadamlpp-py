@@ -36,10 +36,11 @@ Use CMake parameters to change the build type / installation prefix / etc.
 
 ## Architecture documents
 
-Specified, not implemented yet. The architecture documents of the dialect
-`Cyberiada-GraphML-Architecture-1.0` are bound as the libcyberiadamlpp classes (its
-`docs/API.md`): `Architecture`, `ArchElement`, `Port`, `Junction`, `Level`, `Connection`, the
-`Record` list, `ArchFinding` and `ArchException`.
+The architecture documents of the dialect `Cyberiada-GraphML-Architecture-1.0` are bound as
+the libcyberiadamlpp classes (its `docs/API.md`): `Architecture`, `ArchElement`, `Port`,
+`Junction`, `Level`, `Connection`, the `Record` list (a copy: `set_records` writes it back),
+`ArchFinding` and `ArchException`. The factory is `reset_architecture`, `new_arch_element`,
+`new_port`, `new_junction`, `new_level` and `new_connection` of the document.
 
 ```python
 import CyberiadaML as cy
@@ -51,7 +52,7 @@ if doc.is_architecture():
     for e in arch.find_elements_by_type(cy.elementArchElement):
         print(e.get_name(), e.get_element_type(), [(r.name, r.value) for r in e.get_records()])
 for finding in doc.check_arch():
-    print(finding.requirement, finding.element, finding.message)
+    print(finding.requirement, finding.rule, finding.element, finding.message)
 ```
 
 The keyword `architecture` comes after `strict` in `open` and `decode`; a program reading state
