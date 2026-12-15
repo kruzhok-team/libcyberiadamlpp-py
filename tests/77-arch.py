@@ -160,6 +160,8 @@ try:
     # the factory
     built = cy.LocalDocument()
     assert throws(lambda: built.reset_architecture("", "ArduinoUno"))
+    built.reset_architecture("Systems", "")
+    assert built.is_architecture() and not built.meta().get_string("platform") and not built.check_arch()
     built.reset_architecture("Built", "ArduinoUno")
     root = built.get_architecture()
     assert root is not None and built.is_architecture()
