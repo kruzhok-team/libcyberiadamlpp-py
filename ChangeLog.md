@@ -1,6 +1,6 @@
 # libcyberiadamlpp-py project changelog
 
-## Version 1.2.1 (unreleased)
+## Version 1.2.1
 
 Added:
 - the architecture documents (EXT-ARCH, libcyberiadamlpp 1.2.2): `Architecture`,
