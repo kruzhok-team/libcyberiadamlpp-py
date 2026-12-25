@@ -63,6 +63,8 @@ PYBIND11_MAKE_OPAQUE(std::vector<const cy::Port*>);
 PYBIND11_MAKE_OPAQUE(std::vector<cy::Port*>);
 PYBIND11_MAKE_OPAQUE(std::vector<const cy::Connection*>);
 PYBIND11_MAKE_OPAQUE(std::vector<cy::Connection*>);
+PYBIND11_MAKE_OPAQUE(std::vector<const cy::Region*>);
+PYBIND11_MAKE_OPAQUE(std::vector<cy::Region*>);
 
 class PyElement: public cy::Element {
 public:
@@ -310,6 +312,19 @@ public:
 protected:
 	std::ostream& dump(std::ostream& os) const override {
 		PYBIND11_OVERRIDE(std::ostream&, cy::ElementCollection, dump, os);
+	}
+};
+
+class PyRegion: public cy::Region {
+public:
+	using cy::Region::Region;
+
+	cy::Element* copy(cy::Element* parent) const override {
+		PYBIND11_OVERRIDE(cy::Element*, cy::Region, copy, parent);
+	}
+protected:
+	std::ostream& dump(std::ostream& os) const override {
+		PYBIND11_OVERRIDE(std::ostream&, cy::Region, dump, os);
 	}
 };
 
@@ -595,6 +610,7 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.value("elementJunction", cy::ElementType::elementJunction)
 		.value("elementLevel", cy::ElementType::elementLevel)
 		.value("elementConnection", cy::ElementType::elementConnection)
+		.value("elementRegion", cy::ElementType::elementRegion)
 		.export_values();
 
 	py::enum_<cy::TransitionType>(m, "TransitionType")
@@ -859,6 +875,7 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.value("actionTransition", cy::ActionType::actionTransition) 
 		.value("actionEntry", cy::ActionType::actionEntry) 
 		.value("actionExit", cy::ActionType::actionExit)
+		.value("actionDo", cy::ActionType::actionDo)
 		.export_values();
 	
 	py::enum_<cy::EventPropagation>(m, "EventPropagation")
@@ -978,6 +995,11 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("round_geometry", &cy::ElementCollection::round_geometry)
 		.def("update_geometry", &cy::ElementCollection::update_geometry);
 
+	py::class_<cy::Region, cy::ElementCollection, PyRegion>(m, "Region")
+		.def(py::init<cy::Element*, const cy::ID&, const cy::Rect&>(),
+			 py::arg("parent"), py::arg("id"), py::arg("rect") = cy::Rect())
+		.def("copy", &cy::Region::copy, py::return_value_policy::take_ownership);
+
 	py::class_<cy::State, cy::ElementCollection, PyState>(m, "State")
 		.def(py::init<cy::Element*, const cy::ID&, const cy::Name&, const cy::Rect&, const cy::Rect&, const cy::Color&>(),
 			 py::arg("parent"), py::arg("id"), py::arg("name"), py::arg("rect") = cy::Rect(),
@@ -1000,7 +1022,10 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("get_region_geometry_rect", &cy::State::get_region_geometry_rect)
 		.def("get_substates", static_cast<std::vector<const cy::State*> (cy::State::*)() const>(&cy::State::get_substates))
 		.def("get_substates", static_cast<std::vector<cy::State*> (cy::State::*)()>(&cy::State::get_substates))
+		.def("get_regions", static_cast<std::vector<const cy::Region*> (cy::State::*)() const>(&cy::State::get_regions))
+		.def("get_regions", static_cast<std::vector<cy::Region*> (cy::State::*)()>(&cy::State::get_regions))
 		.def("has_actions", &cy::State::has_actions)
+		.def("has_regions", &cy::State::has_regions)
 		.def("is_collapsed", &cy::State::is_collapsed)
 		.def("is_composite_state", &cy::State::is_composite_state)
 		.def("is_simple_state", &cy::State::is_simple_state)
@@ -1408,6 +1433,11 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def_readonly("message", &cy::FAFinding::message)
 		.def_readonly("foreign", &cy::FAFinding::foreign);
 
+	py::class_<cy::SMFinding>(m, "SMFinding")
+		.def_readonly("clause", &cy::SMFinding::clause)
+		.def_readonly("element", &cy::SMFinding::element)
+		.def_readonly("message", &cy::SMFinding::message);
+
 	py::class_<cy::ArchFinding>(m, "ArchFinding")
 		.def_readonly("requirement", &cy::ArchFinding::requirement)
 		.def_readonly("rule", &cy::ArchFinding::rule)
@@ -1624,6 +1654,10 @@ PYBIND11_MODULE(CyberiadaML, m) {
 			 (cy::Document::*)(cy::ElementCollection*, const cy::Point&, const cy::Color&)>(&cy::Document::new_exit),
 			 py::arg("parent"), py::arg("point") = cy::Point(),
 			 py::arg("color") = cy::Color(), py::return_value_policy::reference)
+		.def("new_region", static_cast<cy::Region* (cy::Document::*)(cy::State*, const cy::ID&, const cy::Rect&)>(&cy::Document::new_region),
+			 py::arg("state"), py::arg("id"), py::arg("rect") = cy::Rect(), py::return_value_policy::reference)
+		.def("new_region", static_cast<cy::Region* (cy::Document::*)(cy::State*, const cy::Rect&)>(&cy::Document::new_region),
+			 py::arg("state"), py::arg("rect") = cy::Rect(), py::return_value_policy::reference)
 		.def("new_state", static_cast<cy::State*
 			 (cy::Document::*)(cy::ElementCollection*, const cy::ID&, const cy::String&, const cy::Action&,
 							   const cy::Rect&, const cy::Rect&, const cy::Color&)>(&cy::Document::new_state),
@@ -1680,6 +1714,7 @@ PYBIND11_MODULE(CyberiadaML, m) {
 		.def("has_output_alphabet", &cy::Document::has_output_alphabet)
 		.def("get_output_alphabet", &cy::Document::get_output_alphabet, py::return_value_policy::reference_internal)
 		.def("check_fa", &cy::Document::check_fa)
+		.def("check_sm", &cy::Document::check_sm)
 		.def("is_architecture", &cy::Document::is_architecture)
 		.def("get_architecture", static_cast<const cy::Architecture* (cy::Document::*)() const>(&cy::Document::get_architecture),
 			 py::return_value_policy::reference)
@@ -1761,6 +1796,8 @@ PYBIND11_MODULE(CyberiadaML, m) {
 	py::bind_vector<std::vector<cy::Port*>>(m, "PortRefList");
 	py::bind_vector<std::vector<const cy::Connection*>>(m, "ConstConnectionRefList");
 	py::bind_vector<std::vector<cy::Connection*>>(m, "ConnectionRefList");
+	py::bind_vector<std::vector<const cy::Region*>>(m, "ConstRegionRefList");
+	py::bind_vector<std::vector<cy::Region*>>(m, "RegionRefList");
 	
 	m.def("cleanup_library", &cy::cleanup_library);
 	m.def("is_legacy_yed_format", &cy::is_legacy_yed_format, py::arg("f"));

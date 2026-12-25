@@ -1,5 +1,12 @@
 # libcyberiadamlpp-py project changelog
 
+## Version 1.3.0
+
+Added:
+- several regions of a state (libcyberiadamlpp 1.3.0): `Region`, `elementRegion`,
+  `State.has_regions`, `State.get_regions`, `new_region`; the do activity `actionDo`;
+  the check of the PNST 984 constraints `check_sm`, `SMFinding`.
+
 ## Version 1.2.1
 
 Added:

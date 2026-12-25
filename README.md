@@ -34,6 +34,21 @@ with the Python module.
 
 Use CMake parameters to change the build type / installation prefix / etc.
 
+## Regions and checks
+
+A state with one region holds its children itself, a state with several regions holds the
+`Region` elements only (libcyberiadamlpp `docs/API.md`, Regions). `check_sm` gives the broken
+constraints of ПНСТ 984, which no reader refuses.
+
+```python
+second = doc.new_region(state)          # the children of the state move into the first region
+doc.new_state(second, "Blink")          # a state with regions takes the elements in a region
+for region in state.get_regions():
+    print(region.get_id(), [e.get_id() for e in region.get_children()])
+for finding in doc.check_sm():
+    print(finding.clause, finding.element, finding.message)
+```
+
 ## Architecture documents
 
 The architecture documents of the dialect `Cyberiada-GraphML-Architecture-1.0` are bound as
