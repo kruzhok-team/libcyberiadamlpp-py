@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(cyberiadamlpp-python VERSION 1.2.1)
+project(cyberiadamlpp-python VERSION 1.3.0)
 
 find_package(cyberiadaml REQUIRED)
 find_package(cyberiadamlpp REQUIRED)
